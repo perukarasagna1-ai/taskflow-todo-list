@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>TaskFlow — Daily To-Do List &amp; Priority Manager</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&family=Space+Grotesk:wght@600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="ambient-glow" aria-hidden="true"></div>
+
+    <div class="app-shell">
+      <!-- Top Header -->
+      <header class="app-header">
+        <div class="brand-group">
+          <div class="brand-badge" aria-hidden="true">✓</div>
+          <div>
+            <h1 class="app-title">TaskFlow</h1>
+            <p class="app-subtitle" id="today-date-label">Daily Task &amp; Priority Manager</p>
+          </div>
+        </div>
+
+        <div class="header-actions">
+          <button
+            type="button"
+            id="export-btn"
+            class="btn btn-ghost btn-sm"
+            title="Export tasks as JSON"
+          >
+            Export
+          </button>
+          <label class="btn btn-ghost btn-sm" title="Import tasks from JSON" style="cursor: pointer;">
+            Import
+            <input type="file" id="import-input" accept="application/json" hidden />
+          </label>
+          <button
+            type="button"
+            id="theme-toggle"
+            class="icon-btn"
+            aria-label="Toggle dark or light theme"
+            title="Toggle theme"
+          >
+            <span id="theme-icon">☀️</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Daily Stats & Progress -->
+      <section class="stats-panel" aria-label="Task summary">
+        <div class="stats-cards">
+          <div class="stat-card">
+            <span class="stat-label">Total Tasks</span>
+            <strong class="stat-value" id="stat-total">0</strong>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Active</span>
+            <strong class="stat-value accent-indigo" id="stat-active">0</strong>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Completed</span>
+            <strong class="stat-value accent-teal" id="stat-completed">0</strong>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">High Priority</span>
+            <strong class="stat-value accent-rose" id="stat-high">0</strong>
+          </div>
+        </div>
+
+        <div class="progress-card">
+          <div class="progress-head">
+            <span>Daily Completion Progress</span>
+            <strong id="progress-percent">0%</strong>
+          </div>
+          <div
+            class="progress-track"
+            role="progressbar"
+            aria-valuemin="0"
+            aria-valuemax="100"
+            aria-valuenow="0"
+            id="progress-track"
+          >
+            <div class="progress-fill" id="progress-fill" style="width: 0%"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Add Task Form -->
+      <section class="composer-card" aria-label="Add new task">
+        <form id="task-form" novalidate>
+          <div class="composer-main">
+            <input
+              type="text"
+              id="task-title-input"
+              class="input-title"
+              placeholder="What needs to get done today? (e.g., Review pull requests)"
+              maxlength="160"
+              required
+              aria-label="Task title"
+            />
+            <button type="submit" class="btn btn-primary">
+              <span>+ Add Task</span>
+            </button>
+          </div>
+
+          <div class="composer-meta">
+            <div class="meta-field">
+              <label for="task-priority-input">Priority</label>
+              <select id="task-priority-input" class="select-control">
+                <option value="high">High Priority</option>
+                <option value="medium" selected>Medium Priority</option>
+                <option value="low">Low Priority</option>
+              </select>
+            </div>
+
+            <div class="meta-field">
+              <label for="task-category-input">Category</label>
+              <select id="task-category-input" class="select-control">
+                <option value="Work">Work</option>
+                <option value="Personal">Personal</option>
+                <option value="Study">Study</option>
+                <option value="Health">Health</option>
+                <option value="Errands">Errands</option>
+              </select>
+            </div>
+
+            <div class="meta-field">
+              <label for="task-due-input">Due Date</label>
+              <input type="date" id="task-due-input" class="date-control" />
+            </div>
+
+            <div class="meta-field meta-notes">
+              <label for="task-notes-input">Notes (optional)</label>
+              <input
+                type="text"
+                id="task-notes-input"
+                class="notes-control"
+                placeholder="Quick context or link..."
+                maxlength="240"
+              />
+            </div>
+          </div>
+          <p class="form-error" id="form-error" role="alert" hidden></p>
+        </form>
+      </section>
+
+      <!-- Filters, Priority Filter, Search & Sort -->
+      <section class="toolbar-card" aria-label="Filter and sort tasks">
+        <div class="toolbar-row">
+          <div class="pill-tabs" role="tablist" aria-label="Status filter">
+            <button type="button" class="pill-tab active" data-status="all" role="tab" aria-selected="true">
+              All <span class="tab-count" id="count-all">0</span>
+            </button>
+            <button type="button" class="pill-tab" data-status="active" role="tab" aria-selected="false">
+              Active <span class="tab-count" id="count-active">0</span>
+            </button>
+            <button type="button" class="pill-tab" data-status="completed" role="tab" aria-selected="false">
+              Completed <span class="tab-count" id="count-completed">0</span>
+            </button>
+          </div>
+
+          <div class="toolbar-controls">
+            <div class="search-wrap">
+              <span class="search-icon" aria-hidden="true">🔍</span>
+              <input
+                type="search"
+                id="search-input"
+                class="search-control"
+                placeholder="Search tasks..."
+                aria-label="Search tasks"
+              />
+            </div>
+
+            <select id="sort-select" class="select-control" aria-label="Sort tasks">
+              <option value="priority">Sort: Priority (High → Low)</option>
+              <option value="newest">Sort: Newest First</option>
+              <option value="due">Sort: Due Date</option>
+              <option value="alpha">Sort: A → Z</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="toolbar-row secondary-filters">
+          <div class="priority-filters" role="group" aria-label="Filter by priority">
+            <span class="filter-label">Priority:</span>
+            <button type="button" class="chip-btn active" data-priority="all">All</button>
+            <button type="button" class="chip-btn chip-high" data-priority="high">High</button>
+            <button type="button" class="chip-btn chip-medium" data-priority="medium">Medium</button>
+            <button type="button" class="chip-btn chip-low" data-priority="low">Low</button>
+          </div>
+
+          <div class="bulk-actions">
+            <select id="category-filter" class="select-control select-compact" aria-label="Filter by category">
+              <option value="all">All Categories</option>
+              <option value="Work">Work</option>
+              <option value="Personal">Personal</option>
+              <option value="Study">Study</option>
+              <option value="Health">Health</option>
+              <option value="Errands">Errands</option>
+            </select>
+
+            <button type="button" id="clear-completed-btn" class="btn btn-danger-ghost btn-sm" disabled>
+              Clear Completed
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Task List -->
+      <main>
+        <ul id="task-list" class="task-list" aria-live="polite"></ul>
+
+        <div id="empty-state" class="empty-state" hidden>
+          <div class="empty-icon">📋</div>
+          <h2 id="empty-title">No tasks yet</h2>
+          <p id="empty-desc">Add your first daily task above, or load a few sample tasks to explore.</p>
+          <div class="empty-actions">
+            <button type="button" id="load-samples-btn" class="btn btn-secondary btn-sm">
+              Load Sample Daily Tasks
+            </button>
+            <button type="button" id="reset-filters-btn" class="btn btn-secondary btn-sm" hidden>
+              Reset Filters
+            </button>
+          </div>
+        </div>
+      </main>
+
+      <footer class="app-footer">
+        <span>Saved automatically in browser Local Storage (<code>taskflow_tasks_v1</code>)</span>
+        <span id="storage-status">Synced locally</span>
+      </footer>
+    </div>
+
+    <!-- Edit Task Modal -->
+    <div id="edit-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="edit-modal-title" hidden>
+      <div class="modal-panel">
+        <div class="modal-header">
+          <h2 id="edit-modal-title">Edit Task</h2>
+          <button type="button" id="close-edit-modal" class="icon-btn" aria-label="Close edit dialog">✕</button>
+        </div>
+
+        <form id="edit-form" novalidate>
+          <input type="hidden" id="edit-task-id" />
+
+          <div class="modal-fields">
+            <div class="meta-field">
+              <label for="edit-title">Task Title *</label>
+              <input type="text" id="edit-title" class="notes-control" maxlength="160" required />
+            </div>
+
+            <div class="modal-two-col">
+              <div class="meta-field">
+                <label for="edit-priority">Priority</label>
+                <select id="edit-priority" class="select-control">
+                  <option value="high">High Priority</option>
+                  <option value="medium">Medium Priority</option>
+                  <option value="low">Low Priority</option>
+                </select>
+              </div>
+
+              <div class="meta-field">
+                <label for="edit-category">Category</label>
+                <select id="edit-category" class="select-control">
+                  <option value="Work">Work</option>
+                  <option value="Personal">Personal</option>
+                  <option value="Study">Study</option>
+                  <option value="Health">Health</option>
+                  <option value="Errands">Errands</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="meta-field">
+              <label for="edit-due">Due Date</label>
+              <input type="date" id="edit-due" class="date-control" />
+            </div>
+
+            <div class="meta-field">
+              <label for="edit-notes">Notes</label>
+              <textarea id="edit-notes" rows="3" class="notes-control" maxlength="240"></textarea>
+            </div>
+          </div>
+
+          <p class="form-error" id="edit-error" role="alert" hidden></p>
+
+          <div class="modal-actions">
+            <button type="button" id="cancel-edit-btn" class="btn btn-ghost">Cancel</button>
+            <button type="submit" class="btn btn-primary">Save Changes</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Undo / Feedback Toast -->
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden>
+      <span id="toast-message"></span>
+      <button type="button" id="toast-undo-btn" class="toast-undo" hidden>Undo</button>
+    </div>
+
+    <script src="./app.js"></script>
+  </body>
+</html>
